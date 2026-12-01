@@ -195,3 +195,18 @@ test('mapped ratio renders server percentages including zero without showing the
     summary: value.projection.summary}, {onRefresh(){}, onOpenSettings(){}, onFilter(){}});
   assert.doesNotMatch(section.textContent, /覆盖率/);
 });
+
+test('Android labels use optional headers without changing legacy exact-key JSON', async () => {
+  const value=fixture();
+  const headers={get:name=>({'X-Coverage-Engine':'jacoco','X-Coverage-Variant':'primaryDebug'})[name] || null};
+  const result=await api.resolveMergeRequest(async()=>({ok:true,status:200,headers,json:async()=>JSON.parse(JSON.stringify(value))}),
+    {serverOrigin:'http://127.0.0.1:8765'},{mr,pageVersion:'123'});
+  assert.equal(result.coverageEngine,'jacoco'); assert.equal(result.variant,'primaryDebug');
+  assert.equal(result.summary.changed_line_coverage_percent,null);
+  assert.doesNotThrow(()=>contracts.validatePresentationResolver(value));
+  const doc=new FakeDocument(),mount=doc.createElement('div');doc.append(mount);
+  const section=renderer.renderSummary(doc,mount,{...result,coverageEngine:result.coverageEngine,variant:result.variant,
+    summary:result.summary,strictMatch:false},{onRefresh(){},onOpenSettings(){},onFilter(){}});
+  assert.match(section.textContent,/Android \/ JaCoCo/);assert.match(section.textContent,/partial 保红/);
+  assert.doesNotMatch(section.textContent,/覆盖率/);
+});

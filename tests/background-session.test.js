@@ -23,6 +23,15 @@ function harness() {
   return {context,tasks,sender:{tab:{id:1},url:href}};
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('an unregistered project remains a safe actionable error without exposing upstream text',()=>{
+  const h=harness();
+  const failure=h.context.safeFailure({code:'project_not_registered',message:'private upstream details'});
+  assert.equal(failure.ok,false);
+  assert.equal(failure.error,'project_not_registered');
+  assert.deepEqual(Object.keys(failure).sort(),['error','ok']);
+  assert.equal(h.context.safeFailure({code:'untrusted upstream text'}).error,'invalid_response');
+});
 function result(id) {return {canAnnotate:true,cycleId:'cycle',generation:1,presentationId:id,pageVersion:'123',
   mrUrl:href,files:[{fileId:'file'}]};}
 

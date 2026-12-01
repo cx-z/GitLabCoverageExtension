@@ -29,6 +29,7 @@
     unreachable: "Coverage 服务不可达",
     invalid_token: "Coverage Token 无效或权限不足",
     service_error: "Coverage 服务返回了无法验证的响应",
+    project_not_registered: "该 GitLab 项目尚未登记到当前 Coverage 服务，请联系管理员配置项目",
     cycle_not_found: "未找到对应的 Coverage Cycle",
     report_not_available: "Cycle 尚无成功报告",
     analysis_pending: "Coverage 分析正在排队或运行",
@@ -96,7 +97,7 @@
 
     const heading = element(documentNode, "div", `${NAMESPACE}-summary-heading`);
     heading.append(
-      element(documentNode, "strong", `${NAMESPACE}-title`, "iOS Coverage"),
+      element(documentNode, "strong", `${NAMESPACE}-title`, viewModel.coverageEngine === "jacoco" ? "Android / JaCoCo" : "iOS Coverage"),
       element(
         documentNode,
         "span",
@@ -105,6 +106,9 @@
       ),
     );
     summary.append(heading);
+    if (viewModel.coverageEngine === "jacoco") {
+      summary.append(element(documentNode, "p", "", `${viewModel.variant || "未知 variant"} · 全部可测指令命中才绿；partial 保红。历史继承来自服务端完整行证据。`));
+    }
 
     if (viewModel.summary) {
       const metrics = element(documentNode, "div", `${NAMESPACE}-metrics`);

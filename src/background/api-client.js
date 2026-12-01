@@ -95,8 +95,16 @@
     }
     try {
       const value = await response.json();
-      return extra ? (extra.file_id ? contracts.validatePresentationFile(value) :
+      const validated = extra ? (extra.file_id ? contracts.validatePresentationFile(value) :
         contracts.validatePresentationResolver(value)) : contracts.validateResolverResponse(value);
+      const engine = response.headers?.get?.("X-Coverage-Engine");
+      const variant = response.headers?.get?.("X-Coverage-Variant");
+      if (engine === "jacoco") {
+        // Response-local labels do not alter the legacy exact-key JSON contract.
+        Object.defineProperty(validated, "platformDetails", {value:{coverageEngine:engine,
+          variant: typeof variant === "string" && /^[A-Za-z][A-Za-z0-9_]{0,127}$/.test(variant) ? variant : undefined}});
+      }
+      return validated;
     } catch (_error) {
       throw new ApiError("invalid_response");
     }
@@ -154,6 +162,8 @@
       cycleId: resolver.cycle ? resolver.cycle.id : null,
       generation: reportReference ? reportReference.generation : undefined,
       updatedAt: reportReference ? reportReference.updated_at : undefined,
+      coverageEngine: resolver.platformDetails?.coverageEngine,
+      variant: resolver.platformDetails?.variant,
       buildSha: reportReference ? reportReference.build_diff.head_sha.slice(0, 8) : undefined,
       summary: reportReference ? reportReference.summary : undefined,
       reportPageUrl: resolver.cycle ?

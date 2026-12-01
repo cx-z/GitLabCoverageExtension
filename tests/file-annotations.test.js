@@ -380,3 +380,20 @@ test("P13 ambiguous offscreen paths do not block an unrelated visible file", asy
   assert.equal(h.markerCount(),1);
   h.scheduler.destroy();
 });
+
+// GitLab can finish replacing the diff before the initial resolver responds.
+test("files discovered before the first report render without another DOM mutation", async () => {
+  const h = harness(1);
+  h.mutation(h.documentNode, [h.records[0].file]);
+  h.runTimers(180);
+  h.visible(h.records);
+  await settle();
+  assert.equal(h.requests.length, 0);
+  h.scheduler.setReport(h.report);
+  await settle();
+  assert.equal(h.requests.length, 1);
+  h.respond(h.requests[0]);
+  await settle();
+  assert.equal(h.markerCount(), 1);
+  h.scheduler.destroy();
+});

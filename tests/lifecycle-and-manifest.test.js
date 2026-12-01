@@ -8,6 +8,25 @@ const { FakeDocument } = require("./helpers/fake-dom.js");
 const { createController, navigationChanged } = require("../src/content/entry.js");
 const urls = require("../src/content/gitlab-url.js");
 
+test("an unregistered project explains configuration instead of an unverifiable response", async () => {
+  const documentNode = new FakeDocument();
+  const mount = documentNode.createElement("main");
+  mount.className = "diffs";
+  documentNode.append(mount);
+  const controller = createController({
+    documentNode,
+    locationNode: {href:"https://git.example.com/group/project/merge_requests/42/diffs"},
+    sendMessage: async () => ({ok:false,error:"project_not_registered"}),
+    setTimer: () => 1,
+    clearTimer() {},
+  });
+  await controller.refresh(false);
+  const summary = documentNode.querySelector("#ioscov-summary");
+  assert.match(summary.textContent, /项目尚未登记/);
+  assert.doesNotMatch(summary.textContent, /无法验证的响应/);
+  assert.equal(documentNode.querySelectorAll(".ioscov-line-marker").length,0);
+});
+
 test("route identity changes are detected", () => {
   const first = urls.parseMergeRequestUrl(
     "https://git.example.com/group/project/merge_requests/42/diffs",

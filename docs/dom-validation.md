@@ -30,3 +30,9 @@ File containers and exact new paths are discovered before viewport observation; 
 The document observer tracks child-list changes and the `data-new-path`, `data-title`, `data-view`, and `data-linenumber` attributes. Class changes are observed separately within `.mr-version-dropdown` and nearby file containers; file class observers are disconnected on viewport exit, and those row snapshots are invalidated on re-entry. This avoids observing unrelated global spinners, icons and syntax-highlight classes. SVG class values must be read via `getAttribute("class")`, not the SVGAnimatedString-valued `className` property.
 
 Mutations inside a file invalidate only that file's row snapshot; newly inserted outer containers are searched only within their own subtree, and detached files are unobserved. Extension-owned summary/marker changes and the extension's file-dimming class do not schedule scans. Page-version checks remain in the content controller; the scheduler uses the adapter only to verify actual row three-ref identity against the server-issued target before applying its decisions.
+
+A diff can finish inserting file containers while the first resolver request is
+still pending. Initial report discovery only registers missing containers; it
+does not re-dirty tracked files outside a mutation flush. This preserves viewport
+deferral without leaving an undrainable dirty set. A regression covers this exact
+ordering; route, page-version, per-row refs and stale-response checks are unchanged.

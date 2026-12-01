@@ -1,6 +1,17 @@
 # iOS Coverage for GitLab
 
-A read-only Manifest V3 Chrome extension that displays iOS changed-line coverage directly on supported GitLab merge request diff pages.
+A read-only Manifest V3 Chrome extension that displays iOS and Android changed-line coverage directly on supported GitLab merge request diff pages.
+
+Both platforms use this one extension and its single Coverage server URL (default
+`http://127.0.0.1:8765`). Register both projects in the same service; its shared
+`/cycles/` pages and report APIs select the analysis engine from trusted project
+metadata. There is no Android-specific extension, port or report site to install.
+
+Sharing the plugin does not register an Android project or move reports from a
+separate test runtime into the running service. An unregistered MR returns
+`project_not_registered`; the extension explains this configuration problem
+without authorizing annotations. A health check or service restart alone cannot
+create the registry entry, Cycle, Build, Runs or successful report.
 
 The Coverage service remains the only source of coverage truth. The extension displays server decisions; it never calculates, inherits, or guesses coverage and never writes to GitLab.
 
@@ -110,7 +121,7 @@ Resolver schema 2 binds the active latest-version link's `diff_id` to the regist
 
 When Build refs exactly match and no additional independent evidence remains unincorporated, the existing formal report path is preserved. Independently analyzed old-package uploads can update applicable MR lines even while a missing or untested current Build prevents formal report publication. After MR changes, a separate server projection retains applicable unchanged-line hits, follows line movement, marks definite new/modified code red, and limits orange to ambiguity or unavailable data. It compares directly with valid Build snapshots, so further commits cannot accidentally restore green; a proven restoration of original code may recover its original hit. Copies never borrow green merely because their text matches.
 
-The current-MR summary and uncovered filter use complete server projection counts. Mapped MR results show classification counts and a historical-evidence label. When the server supplies a current-MR percentage, the extension validates its `covered / (covered + uncovered)` ratio and displays it separately from Build metadata. Older category-only responses and zero denominators remain supported without inventing a percentage. Green tooltips identify source Build and commit; report metadata includes its published time. Both kinds of uncovered line share the same red label. The formal Cycle report remains unchanged.
+The current-MR summary and uncovered filter use complete server projection counts. Mapped MR results show classification counts and a historical-evidence label. When the server supplies a current-MR percentage, the extension validates its `covered / (covered + uncovered)` ratio and displays it separately from Build metadata. The current companion server keeps non-strict mapped extension responses category-only (`measurable: 0`, null percentage), while its Cycle page exposes the computed current-MR ratio. The extension also accepts a valid ratio from compatible servers; zero denominators never invent a percentage. Green tooltips identify source Build and commit; report metadata includes its published time. Both kinds of uncovered line share the same red label. The formal Cycle report remains unchanged.
 
 Snapshot/file caches and tab authorization include the presentation ID, which binds target version and source evidence identity in addition to generation. Issued IDs also bind the complete result contents; transiently degraded results can recover under a new ID without changing the original ID's details. Late resolver and file responses cannot overwrite newer authorization. Metadata refreshes continue while the tab is visible, including after a successful result, because MR changes need not change report generation. File rendering remains viewport-driven and bounded.
 
@@ -192,3 +203,16 @@ See [docs/dom-validation.md](docs/dom-validation.md) for sanitized DOM validatio
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE).
+
+Android reports may include optional JaCoCo/variant metadata. The renderer labels
+strict all-instruction line semantics and partial red, while using exactly the
+same four server states and historical-source labels. It does not derive history
+or change row identity, viewport scheduling, stale-response checks or non-strict
+category-only statistics. P3 neutral-browser acceptance and completed production GitLab/MV3 target
+acceptance, including automatic recovery after both layout transitions, are
+recorded in the platform development status.
+
+Android labels arrive through optional `X-Coverage-Engine` and
+`X-Coverage-Variant` response headers. Resolver JSON keeps the legacy exact-key
+reference shape, so older extensions ignore labels while preserving annotation
+and category-only statistics. No DOM or response identity validator is weakened.

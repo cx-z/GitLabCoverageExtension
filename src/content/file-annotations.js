@@ -326,7 +326,9 @@
       descriptors = new Map((next.files || []).map((file) => [file.repoRelativePath, file]));
       if (!initialized) {
         initialized = true;
-        discover(documentNode);
+        // Mutation tracking may already own these files while the resolver was pending.
+        // Initial discovery must not dirty them outside the mutation flush that drains dirtyFiles.
+        for (const element of documentNode.querySelectorAll(dom.FILE_SELECTOR)) register(element);
       }
       paused = false;
       for (const file of files.values()) {

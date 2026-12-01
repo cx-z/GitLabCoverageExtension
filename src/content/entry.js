@@ -121,6 +121,7 @@
       if (code === "unreachable") return "unreachable";
       if (code === "invalid_token") return "invalid_token";
       if (code === "unconfigured") return "unconfigured";
+      if (code === "project_not_registered") return "project_not_registered";
       return "service_error";
     }
 
@@ -131,6 +132,8 @@
         generation: result.generation,
         updatedAt: result.updatedAt,
         buildSha: result.buildSha,
+        coverageEngine: result.coverageEngine,
+        variant: result.variant,
         reportPageUrl: result.reportPageUrl,
         uncoveredFileCount: result.uncoveredFileCount,
         canAnnotate: result.canAnnotate,

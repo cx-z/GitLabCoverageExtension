@@ -129,7 +129,7 @@ async function validateContentSender(sender, message) {
 
 function safeFailure(error) {
   const code = error && typeof error.code === "string" ? error.code : "invalid_response";
-  if (code === "unreachable" || code === "invalid_token") {
+  if (code === "unreachable" || code === "invalid_token" || code === "project_not_registered") {
     return { ok: false, error: code };
   }
   return { ok: false, error: "invalid_response" };
