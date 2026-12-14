@@ -119,9 +119,9 @@ Unchanged markers and summary models perform no DOM updates. The uncovered filte
 
 Resolver schema 2 binds the active latest-version link's `diff_id` to the registered GitLab MR version and all three fixed refs. Before annotating each actual row, the adapter also checks the structured comment `data-position` (base/start/head, exact new path, new line). Missing or mismatched identity leaves that row unannotated. A stale browser “latest version” label cannot authorize the server's newer MR snapshot.
 
-When Build refs exactly match and no additional independent evidence remains unincorporated, the existing formal report path is preserved. Independently analyzed old-package uploads can update applicable MR lines even while a missing or untested current Build prevents formal report publication. After MR changes, a separate server projection retains applicable unchanged-line hits, follows line movement, marks definite new/modified code red, and limits orange to ambiguity or unavailable data. It compares directly with valid Build snapshots, so further commits cannot accidentally restore green; a proven restoration of original code may recover its original hit. Copies never borrow green merely because their text matches.
+Schema 2 evaluates applicable incorporated and independent Build evidence even when all Build refs match the MR. Strict transport requires the resulting line classifications and counts to agree with the formal report, subject to the existing independent-evidence rule. Independently analyzed old-package uploads can update applicable MR lines even while a missing or untested current Build prevents formal report publication. After MR changes, a separate server projection retains applicable unchanged-line hits, follows line movement, marks definite new/modified code red, and reserves orange for unverified current source or line coordinates. It compares directly with valid Build snapshots, so further commits cannot accidentally restore green; a proven restoration of original code may recover its original hit. Copies never borrow green merely because their text matches.
 
-The current-MR summary and uncovered filter use complete server projection counts. Mapped MR results show classification counts and a historical-evidence label. When the server supplies a current-MR percentage, the extension validates its `covered / (covered + uncovered)` ratio and displays it separately from Build metadata. The current companion server keeps non-strict mapped extension responses category-only (`measurable: 0`, null percentage), while its Cycle page exposes the computed current-MR ratio. The extension also accepts a valid ratio from compatible servers; zero denominators never invent a percentage. Green tooltips identify source Build and commit; report metadata includes its published time. Both kinds of uncovered line share the same red label. The formal Cycle report remains unchanged.
+The current-MR summary and uncovered filter use complete server projection counts. Mapped MR results show classification counts and a historical-evidence label. When the server supplies a current-MR percentage, the extension validates its `covered / (covered + uncovered)` ratio and displays it separately from Build metadata. The current companion server keeps non-strict mapped extension responses category-only (`measurable: 0`, null percentage), while its Cycle page exposes the computed current-MR ratio. The extension also accepts a valid ratio from compatible servers; zero denominators never invent a percentage. Green tooltips show source Build and commit when available. Report metadata includes its published time. An optional schema-2 `partially_covered: true` changes the red marker’s tooltip and accessible label to 「部分覆盖」 and remains part of the uncovered filter. The formal Cycle report remains unchanged.
 
 Snapshot/file caches and tab authorization include the presentation ID, which binds target version and source evidence identity in addition to generation. Issued IDs also bind the complete result contents; transiently degraded results can recover under a new ID without changing the original ID's details. Late resolver and file responses cannot overwrite newer authorization. Metadata refreshes continue while the tab is visible, including after a successful result, because MR changes need not change report generation. File rendering remains viewport-driven and bounded.
 
@@ -143,7 +143,7 @@ The schema-2 summary request contains exactly `schema_version`, current `mr_url`
 - serve these endpoints without a client credential when `anonymous_read` is enabled;
 - map the exact registered GitLab host, full project path, and MR IID;
 - obtain current MR diff refs using its own GitLab credential;
-- verify the page version against the current MR three refs, then use the strict report or independent verified line mapping;
+- verify the page version against the current MR three refs, then serve the shared verified line projection;
 - return the versioned resolver schema with `can_annotate`, `should_poll`, an immutable `presentation_id`, and complete current-MR counts/file identities;
 - remain read-only for this request.
 
@@ -205,7 +205,7 @@ See [docs/dom-validation.md](docs/dom-validation.md) for sanitized DOM validatio
 Licensed under the [Apache License 2.0](LICENSE).
 
 Android reports may include optional JaCoCo/variant metadata. The renderer labels
-strict all-instruction line semantics and partial red, while using exactly the
+strict all-instruction line semantics and partial coverage, while using exactly the
 same four server states and historical-source labels. It does not derive history
 or change row identity, viewport scheduling, stale-response checks or non-strict
 category-only statistics. P3 neutral-browser acceptance and completed production GitLab/MV3 target

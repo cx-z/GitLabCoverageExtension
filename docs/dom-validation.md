@@ -36,3 +36,5 @@ still pending. Initial report discovery only registers missing containers; it
 does not re-dirty tracked files outside a mutation flush. This preserves viewport
 deferral without leaving an undrainable dirty set. A regression covers this exact
 ordering; route, page-version, per-row refs and stale-response checks are unchanged.
+
+Schema 2 may label an `uncovered` row with `partially_covered: true`. Its red marker keeps the same CSS state, symbol and filter membership, and the tooltip and accessible label show 「部分覆盖」. Exact diff and row identity checks apply before rendering this label.

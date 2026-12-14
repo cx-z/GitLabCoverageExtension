@@ -408,6 +408,9 @@
     validateFileDetail({ ...value, schema_version: 1 });
     const numbers = new Set();
     for (const line of value.lines) {
+      if (line.partially_covered !== undefined && (line.partially_covered !== true || line.state !== "uncovered")) {
+        throw new Error("Invalid partial coverage");
+      }
       if (numbers.has(line.new_line_number)) throw new Error("Duplicate line");
       numbers.add(line.new_line_number);
       if (line.evidence && (!UUID.test(line.evidence.build_id) || !SHA.test(line.evidence.git_sha) ||

@@ -221,12 +221,12 @@
 
   function markerDescription(line) {
     const meta = STATUS_META[line.state];
-    if (line.state === "uncovered") return meta.label;
+    if (line.state === "uncovered") return line.partially_covered ? "部分覆盖" : meta.label;
     const source = SOURCE_LABELS[line.coverage_source] || SOURCE_LABELS.none;
     const regions = Array.isArray(line.regions) ? line.regions : [];
     const evidence = line.evidence || (regions.find(region => region.source) || {}).source;
     const identity = evidence ? `；Build ${evidence.build_id}；提交 ${evidence.git_sha}${evidence.reported_at ? `；证据报告 ${evidence.reported_at}` : ""}` : "";
-    const reason = line.state === "unknown" ? "；代码映射或证据数据无法验证" : "";
+    const reason = line.state === "unknown" ? "；当前源码或行位置无法验证" : "";
     return `${meta.label}；来源：${source}${identity}${reason}`;
   }
 

@@ -210,3 +210,22 @@ test('Android labels use optional headers without changing legacy exact-key JSON
   assert.match(section.textContent,/Android \/ JaCoCo/);assert.match(section.textContent,/partial 保红/);
   assert.doesNotMatch(section.textContent,/覆盖率/);
 });
+
+test('partial is a schema-2 presentation label for an uncovered row', () => {
+  const value = fixture();
+  const row = { new_line_number: 3, state: 'uncovered', partially_covered: true,
+    coverage_source: 'none', regions: [] };
+  const detail = { schema_version: 2, presentation_id: value.presentation_id, page_version: '123',
+    cycle_id: cycle, generation: 1, file: value.projection.files[0], lines: [row] };
+  assert.doesNotThrow(() => contracts.validatePresentationFile(detail));
+  assert.throws(() => contracts.validatePresentationFile({ ...detail, lines: [{ ...row, state: 'covered' }] }));
+  assert.throws(() => contracts.validatePresentationFile({ ...detail, lines: [{ ...row, partially_covered: false }] }));
+  const documentNode = new FakeDocument();
+  const target = documentNode.createElement('td');
+  documentNode.append(target);
+  renderer.applyLineMarkers(documentNode, [{ target, coverage: row }], 1);
+  const marker = target.querySelector(`.${renderer.MARKER_CLASS}`);
+  assert.equal(marker.dataset.state, 'uncovered');
+  assert.equal(marker.getAttribute('aria-label'), '部分覆盖');
+  assert.equal(marker.textContent, '×');
+});
