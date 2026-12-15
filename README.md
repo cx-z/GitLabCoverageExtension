@@ -1,74 +1,53 @@
-# iOS Coverage for GitLab
+# GitLabCoverageExtension
 
-A read-only Manifest V3 Chrome extension that displays iOS and Android changed-line coverage directly on supported GitLab merge request diff pages.
+**中文** | [English](README.en.md)
 
-Both platforms use this one extension and its single Coverage server URL (default
-`http://127.0.0.1:8765`). Register both projects in the same service; its shared
-`/cycles/` pages and report APIs select the analysis engine from trusted project
-metadata. There is no Android-specific extension, port or report site to install.
+**在 GitLab MR 中展示 CodeCoverageHub 逐行覆盖结果的 Chrome 扩展。**
 
-Sharing the plugin does not register an Android project or move reports from a
-separate test runtime into the running service. An unregistered MR returns
-`project_not_registered`; the extension explains this configuration problem
-without authorizing annotations. A health check or service restart alone cannot
-create the registry entry, Cycle, Build, Runs or successful report.
+本项目是 [CodeCoverageHub](https://github.com/cx-z/CodeCoverageHub) 的展示组件。它从 [CodeCoverageServer](https://github.com/cx-z/CodeCoverageServer) 读取 iOS 与 Android 的覆盖结果，在受支持的 GitLab Merge Request diff 页面标记变更行。采用 Manifest V3，无框架、打包器、远程可执行代码或第三方运行时依赖。
 
-The Coverage service remains the only source of coverage truth. The extension displays server decisions; it never calculates, inherits, or guesses coverage and never writes to GitLab.
+## 与 Hub 和服务端的关系
 
-## Features
+| 项目 | 职责 |
+| --- | --- |
+| [CodeCoverageHub](https://github.com/cx-z/CodeCoverageHub) | 平台介绍、架构与接入导航 |
+| [CodeCoverageServer](https://github.com/cx-z/CodeCoverageServer) | 项目登记、Build / Run 接收、分析、MR 身份验证与报告事实来源 |
+| GitLabCoverageExtension（本仓库） | 校验当前页面适用性，读取并展示服务端结果 |
+| [LLVMCoverageKit](https://github.com/cx-z/LLVMCoverageKit) / [JaCoCoCoverageKit](https://github.com/cx-z/JaCoCoCoverageKit) | 在测试包中采集覆盖数据并向服务端上传 |
 
-- Shows changed-line coverage summary and report metadata on GitLab MR diff pages.
-- Marks new-side changed lines with four distinct, accessible states.
-- Supports GitLab inline and side-by-side diff layouts.
-- Handles lazy-loaded files, collapsed files, SPA-style navigation, and report generation changes.
-- Loads file coverage near the viewport, with at most four file requests in flight and progressive per-file annotations.
-- Coalesces diff mutations by file and skips unchanged markers and summaries.
-- Polls the resolver while analysis is queued or running.
-- Removes line annotations when the server or actual row identity cannot prove applicability to the displayed diff.
-- Uses no framework, bundler, remote executable code, or third-party runtime dependency.
+```mermaid
+flowchart LR
+    SDK["LLVM / JaCoCo SDK"] -->|"上传 Run"| Server["CodeCoverageServer"]
+    Build["构建工具"] -->|"注册 Build"| Server
+    Server -->|"只读覆盖报告"| Extension["GitLabCoverageExtension"]
+    GitLab["GitLab MR diff"] -->|"页面版本与行身份"| Extension
+    Extension --> View["逐行标记与摘要"]
+```
 
-## Coverage states
+扩展不采集、不计算或推测覆盖率，不创建 Cycle、不上传 Build / Run、不触发分析，也不写入 GitLab。服务端是覆盖率的唯一事实来源。两个移动平台使用同一个扩展、服务地址和 `/cycles/` 报告页面。
 
-| State | Marker | Meaning |
-| --- | --- | --- |
-| `covered` | Green `✓` | The line is measurable and covered. |
-| `uncovered` | Red `×` | No applicable complete hit exists, including definite new/modified code. |
-| `not_measurable` | Gray `·` | The line has no measurable coverage region. |
-| `unknown` | Orange `?` | The service cannot determine the state reliably. |
+## 使用前提
 
-Markers also expose an accessible label and the evidence source: `current_build`, `historical_inheritance`, `mixed`, or `none`. `not_measurable` and `unknown` are never treated as `uncovered`.
+- Google Chrome 102+，Manifest V3。
+- GitLab 使用默认 443 端口的 HTTPS origin；不支持自定义 HTTPS 端口。
+- 部署兼容的 CodeCoverageServer，支持 API v1 与 MR resolver schema 2，并对扩展端点启用匿名只读报告访问。
+- 在该服务上登记业务项目，完成匹配的 Cycle / Build / Run 接入并生成适用报告。
 
-## Requirements
+用户端不需要 GitLab 或 Coverage Token。扩展从当前页面识别 GitLab origin，唯一设置是 Coverage 服务地址。安装扩展、通过健康检查或重启服务都不会自动登记项目或生成报告；`project_not_registered` 需要在服务端处理。
 
-- Google Chrome 102 or later.
-- A GitLab instance served from an HTTPS origin on the default port 443. Custom HTTPS ports are not supported.
-- A reachable, compatible iOS Coverage service with anonymous read-only access enabled for the extension endpoints; see [Server dependency](#server-dependency).
-- The GitLab project must be registered with the Coverage service.
+## 安装
 
-No GitLab or Coverage credential is required on the user side. The GitLab host is derived from the current page; the Coverage server URL is the only setting.
+1. 从 [Releases](https://github.com/cx-z/GitLabCoverageExtension/releases)、源码归档或 Git clone 获取扩展。
+2. 在 Chrome 打开 `chrome://extensions`，启用 **开发者模式**。
+3. 选择 **加载已解压的扩展程序**，选择包含 `manifest.json` 的仓库或解压目录。
+4. 打开设置页面，填写服务地址，按提示授权对应服务和 GitLab origin。
+5. 重新加载已打开的 MR 页面。更新源码后，在扩展卡片上点击 **重新加载**。
 
-## Installation
+源码安装无需额外构建或安装包依赖。
 
-### From a GitHub release or source archive
+### 内部预授权版本
 
-1. Download and extract the repository archive.
-2. Open `chrome://extensions` in Chrome.
-3. Enable **Developer mode**.
-4. Select **Load unpacked**.
-5. Choose the extracted directory that contains `manifest.json`.
-6. Complete the settings page, grant access only to the entered origins, and reload any already-open MR tab.
-
-### From a clone
-
-1. Clone this repository to a local directory.
-2. Follow steps 2–6 above and select the cloned repository root.
-3. After pulling a new version, click **Reload** on the extension card in `chrome://extensions`.
-
-No build or package-install step is required.
-
-### Company-internal build (pre-authorized)
-
-The open-source extension authorizes each GitLab origin on first use. A company-internal build can bake the GitLab host and Coverage server into the manifest so that anyone who installs it sees coverage immediately after opening an MR link:
+可将部署方的 GitLab 和服务 origin 写入内部构建：
 
 ```bash
 IOSCOVERAGE_GITLAB_ORIGIN=https://git.example.com \
@@ -76,60 +55,53 @@ IOSCOVERAGE_SERVER_ORIGIN=http://coverage.intra.example.com:8765 \
 ./scripts/make-company-build.sh
 ```
 
-Load the generated `dist/company` directory as an unpacked extension. The build uses the supplied Coverage origin for both the default URL and host access. If the extension already has a saved URL, use **Restore default** and save the setting to switch to the new origin.
+将生成的 `dist/company` 加载为解压扩展。该构建使用指定服务 origin 作为默认地址及访问权限。已有保存地址时，使用 **恢复默认** 并保存以切换。生成的内部配置与构建产物不提交到公开仓库。
 
-## Configuration
+## 配置与使用
 
-Open the extension settings by clicking its toolbar icon or by selecting **Extension options** on its Chrome details page. The only setting is:
+点击工具栏图标或扩展详情中的设置入口，填写 **Coverage server URL**。默认 `http://127.0.0.1:8765` 仅用于本机服务；服务在其他电脑运行时使用可达的内网地址。
 
-- **Coverage server URL** — defaults to `http://127.0.0.1:8765`; use the intranet address when the service runs on another machine.
+打开一个 GitLab MR 标签页后，**保存并授权** 与 **测试连接** 会一起请求该 GitLab origin 和 Coverage 服务 origin 的权限；记录授权后自动启用内容脚本。测试连接只检查公共健康端点，不能证明报告已就绪。内部预授权版本可预置所需 origin。
 
-**Test connection** checks the public health endpoint. The GitLab origin is never configured: the extension identifies it from an open GitLab MR page. **保存并授权** and **测试连接** request access to the Coverage server and to the GitLab origin of an open MR tab together in one Chrome prompt; when an MR tab is open, its GitLab origin is recorded and the content script is enabled automatically. The company-internal build pre-authorizes the GitLab host, so no authorization or settings are needed.
-
-Upgrading from a version that stored a GitLab origin migrates that origin into the authorized list and re-enables the content script automatically; any previously stored operator Token is deleted during the migration.
-
-## Using the extension
-
-Open the latest diff page of a supported merge request:
+打开 MR 的最新 diff 页面，支持以下路由及 inline / side-by-side 布局：
 
 ```text
 /group/project/merge_requests/42/diffs
 /group/project/-/merge_requests/42/diffs
 ```
 
-The summary explains the current state and appears independently of file-detail loading. When the resolver returns `can_annotate=true`, the extension loads the matching report and observes file containers with a 600-pixel viewport margin. Only nearby files have their new-side rows scanned and their coverage details requested, with at most four file jobs in flight. Each completed file is annotated immediately; large plans yield between batches of 200 markers. Scrolling to another file schedules its annotations without loading the entire MR.
+MR 总览、commits、仓库页、历史 diff、附加后缀或相似路径不添加标记。已关闭或已合并 MR 的最新 diff 可继续查看已有适用结果；创建 Cycle 和后台分支同步仍要求 MR 处于 opened 状态。
 
-Line markers use only this exact key:
+## 覆盖状态
+
+| 状态 | 标记 | 含义 |
+| --- | --- | --- |
+| `covered` | 绿色 `✓` | 行可测且已有适用覆盖证据 |
+| `uncovered` | 红色 `×` | 缺少完整适用命中，包括明确的新改代码 |
+| `not_measurable` | 灰色 `·` | 行没有可测覆盖区域 |
+| `unknown` | 橙色 `?` | 服务端无法可靠确定状态 |
+
+标记带可访问标签及 `current_build`、`historical_inheritance`、`mixed` 或 `none` 来源。不可测与未知不作为未覆盖。schema 2 的 `partially_covered: true` 保留红色和未覆盖筛选归属，提示为“部分覆盖”。
+
+摘要和未覆盖筛选使用服务端完整计数，视口懒加载不改变覆盖率总量。“尚未标注文件”只表示尚未成功应用行标记的报告文件。支持有效百分比时，扩展核对 `covered / (covered + uncovered)`；零分母不生成百分比。当前配套服务端的非严格 MR 映射响应只返回分类计数和空百分比，Cycle Web 另行展示当前 MR 比率。
+
+## 页面身份与历史覆盖
+
+schema 2 将页面选中最新版本链接的 `diff_id` 绑定到注册 MR 版本及 base / start / head 三个 refs。每个实际行的结构化 `data-position` 必须具有匹配的 refs、精确新路径与行号；缺失、过期或不一致时不标记。标记的坐标键是：
 
 ```text
 (repo_relative_path, new_line_number)
 ```
 
-MR overview, commits, repository pages, historical diff versions, extra-suffix routes, and look-alike paths are not annotated. The extension does not automatically expand every collapsed large file.
+服务端负责将有效 Build 证据映射到当前 MR：保留有证据支持的未改行命中、跟随行移动、将明确的新改代码标为未覆盖，并对无法验证的源码或坐标保留未知状态。复制相同文本本身不能借用历史覆盖。插件只展示这些结论，不重新计算继承。
 
-Closed and merged MRs retain access to existing coverage on their latest diff page. The service still verifies the selected version and all three refs, and the extension checks each actual row before annotating; closing or merging an MR alone does not hide its coverage. Cycle submission and background branch synchronization continue to require an open MR.
+正式 Build 报告与 MR 投影分别展示。有效的独立 Build 证据可在正式当前 Build 报告尚不可用时更新适用的 MR 行。缓存与标签页授权绑定 Cycle、generation、presentation、文件及页面身份；过期或被拒绝的响应清除相应标记，迟到响应不能覆盖新授权。页面可见时继续刷新 metadata，即使已有成功报告。
 
-The adapter still checks exact file paths across all discovered file headers, including offscreen files, so duplicate or unsupported paths fail closed for the affected files while other verified files continue. DOM mutations are coalesced in a fixed 180-ms window: only affected files are invalidated, and only newly inserted subtrees are searched for new file containers. File details are reused by exact Cycle/generation/presentation/file identity, including in-flight requests. Route/version changes, resolver refreshes, report changes, and teardown invalidate asynchronous commits; rejected or stale resolver results clear line markers.
+新内容脚本请求 schema 2，对不兼容服务端明确拒绝标记；不会将旧 schema 1 报告当作当前 MR 映射结果。
 
-Class-attribute observation is limited to the diff-version controls and nearby file containers, rather than the entire document. File observers are disconnected when their containers leave the viewport margin, and cached row snapshots are invalidated when those files return. SVG classes are read through `getAttribute("class")` because SVG's `className` is an animated-string object, not an HTML class string.
+## 服务端接口与兼容性
 
-Unchanged markers and summary models perform no DOM updates. The uncovered filter uses each file's server-provided uncovered count, so an offscreen file is not dimmed merely because its line markers have not loaded. `尚未标注文件` counts report files without successfully applied line annotations; viewport loading does not alter the server's coverage totals or states.
-
-## Current MR and historical Build evidence
-
-Resolver schema 2 binds the active latest-version link's `diff_id` to the registered GitLab MR version and all three fixed refs. Before annotating each actual row, the adapter also checks the structured comment `data-position` (base/start/head, exact new path, new line). Missing or mismatched identity leaves that row unannotated. A stale browser “latest version” label cannot authorize the server's newer MR snapshot.
-
-Schema 2 evaluates applicable incorporated and independent Build evidence even when all Build refs match the MR. Strict transport requires the resulting line classifications and counts to agree with the formal report, subject to the existing independent-evidence rule. Independently analyzed old-package uploads can update applicable MR lines even while a missing or untested current Build prevents formal report publication. After MR changes, a separate server projection retains applicable unchanged-line hits, follows line movement, marks definite new/modified code red, and reserves orange for unverified current source or line coordinates. It compares directly with valid Build snapshots, so further commits cannot accidentally restore green; a proven restoration of original code may recover its original hit. Copies never borrow green merely because their text matches.
-
-The current-MR summary and uncovered filter use complete server projection counts. Mapped MR results show classification counts and a historical-evidence label. When the server supplies a current-MR percentage, the extension validates its `covered / (covered + uncovered)` ratio and displays it separately from Build metadata. The current companion server keeps non-strict mapped extension responses category-only (`measurable: 0`, null percentage), while its Cycle page exposes the computed current-MR ratio. The extension also accepts a valid ratio from compatible servers; zero denominators never invent a percentage. Green tooltips show source Build and commit when available. Report metadata includes its published time. An optional schema-2 `partially_covered: true` changes the red marker’s tooltip and accessible label to 「部分覆盖」 and remains part of the uncovered filter. The formal Cycle report remains unchanged.
-
-Snapshot/file caches and tab authorization include the presentation ID, which binds target version and source evidence identity in addition to generation. Issued IDs also bind the complete result contents; transiently degraded results can recover under a new ID without changing the original ID's details. Late resolver and file responses cannot overwrite newer authorization. Metadata refreshes continue while the tab is visible, including after a successful result, because MR changes need not change report generation. File rendering remains viewport-driven and bounded.
-
-Schema 1 remains supported by the server for older extensions: it still requires exact three-SHA equality and returns `stale_diff` otherwise. New content scripts request schema 2 and fail closed against an old server; they never reinterpret a schema-1 old report as mapped current-MR data.
-
-## Server dependency
-
-The companion backend is [iOS Code Coverage Server](https://github.com/cx-z/iOSCodeCoverageServer). Real data requires a deployment compatible with API version 1 and MR Coverage resolver schema version 2, with anonymous read-only access enabled (`"anonymous_read": true` in `config/server.json`) so the extension works without any Token. The extension uses only these fixed read-only endpoints:
+部署步骤见 [CodeCoverageServer 指引](https://github.com/cx-z/CodeCoverageServer/blob/main/README.md)。扩展需要 `config/server.json` 中启用 `"anonymous_read": true`，并仅调用以下固定只读接口（resolver 虽使用 POST，但不修改状态）：
 
 ```text
 GET  /health
@@ -138,87 +110,40 @@ GET  /api/v1/cycles/<cycle_id>/report
 GET  /api/v1/cycles/<cycle_id>/report/files/<file_id>
 ```
 
-The schema-2 summary request contains exactly `schema_version`, current `mr_url`, and page-selected `page_version`; file requests additionally carry the issued `presentation_id` and `file_id`. The server must:
+摘要请求包含 `schema_version`、当前 `mr_url` 与页面选择的 `page_version`；文件请求增加已签发的 `presentation_id` 和 `file_id`。服务端使用自己的 GitLab 凭证验证注册 host、项目路径、MR IID、版本与 refs，并返回 `can_annotate`、`should_poll` 及完整计数和文件身份。服务地址必须能从 Chrome 访问，明文 HTTP 仅用于 loopback 或可信内网。
 
-- serve these endpoints without a client credential when `anonymous_read` is enabled;
-- map the exact registered GitLab host, full project path, and MR IID;
-- obtain current MR diff refs using its own GitLab credential;
-- verify the page version against the current MR three refs, then serve the shared verified line projection;
-- return the versioned resolver schema with `can_annotate`, `should_poll`, an immutable `presentation_id`, and complete current-MR counts/file identities;
-- remain read-only for this request.
+Android 的可选 `X-Coverage-Engine` / `X-Coverage-Variant` 响应头用于引擎和 variant 标签，不改变 resolver 身份结构或行校验。MR resolver / presentation schema 2 与正式 report schema 1 是不同协议层。
 
-The extension does not create Cycles, upload Builds or Runs, start analysis, or manage the server. Those operations remain part of the server and iOS coverage collection workflow. The server URL must be reachable from Chrome; GitLab credentials stay on the server. Plain HTTP should be used only for loopback or a trusted intranet.
+GitLab 兼容性按 DOM 结构判断，不承诺固定版本区间。UI 无法唯一识别时显示不支持并停止标记。Firefox、Safari 及其他 Chromium 浏览器尚未验证或支持。
 
-## Privacy and permissions
+## 隐私与权限
 
-The extension requests only:
-
-| Permission | Purpose |
+| 权限 | 用途 |
 | --- | --- |
-| `storage` | Stores the Coverage server URL and the list of GitLab origins the user authorized. |
-| `scripting` | Registers the content script for an authorized GitLab origin. |
-| `tabs` | Reads tab URLs to detect open GitLab MR pages for the authorization flow. |
-| Optional HTTPS host access | Connects to a GitLab origin the user authorized from the settings page. |
-| Optional HTTP/HTTPS host access | Connects to the exact Coverage server origin entered by the user. |
+| `storage` | 保存服务地址与已授权的 GitLab origins |
+| `scripting` | 为授权 origin 注册内容脚本 |
+| `tabs` | 读取标签页 URL，识别授权流程中的 MR 页面 |
+| 可选 HTTPS host 访问 | 连接用户授权的 GitLab origin |
+| 可选 HTTP / HTTPS host 访问 | 连接用户填写的准确服务 origin |
 
-The company-internal build additionally declares static `host_permissions` for the baked GitLab and Coverage server origins. The extension has no Cookie, `webRequest`, browsing-history, or GitLab write permission.
+内部构建额外声明预设 origins 的静态 `host_permissions`。扩展没有 Cookie、`webRequest`、浏览历史或 GitLab 写权限，不保存或发送 operator Token。内容脚本不能请求任意 URL，Service Worker 仅访问固定报告接口。
 
-The extension holds no credential. It does not store or send an operator Token; read-only server access is enforced by the Coverage service inside the trusted intranet. Content scripts cannot request arbitrary URLs. The Service Worker requests only the fixed read-only Coverage API paths above.
+无分析追踪、遥测、广告或第三方数据服务。扩展只读取所需 MR 路由、仓库相对路径与新侧行号，不收集或传输 GitLab 源码文本。完整说明见 [PRIVACY.md](PRIVACY.md)。
 
-The extension has no analytics, telemetry, advertising, or third-party data service. It reads the MR route, repository-relative file paths, and new-side line numbers needed to display coverage; it does not collect or transmit GitLab source text. See [PRIVACY.md](PRIVACY.md) for the complete privacy statement.
+## 开发与排障
 
-## Version compatibility
-
-| Component | Supported boundary |
-| --- | --- |
-| Chrome | Version 102 or later, Manifest V3. |
-| GitLab | HTTPS MR diff routes shown above; latest diff only; inline and side-by-side layouts. |
-| Coverage service | API version 1 with MR Coverage resolver schema version 2. |
-| Extension data | MR resolver/presentation schema 2; formal report schema 1 remains separate. Unknown or malformed responses fail closed. |
-
-GitLab compatibility is based on DOM structure rather than a claimed GitLab release range. GitLab UI changes can require an adapter update; when the structure cannot be recognized uniquely, the extension shows an unsupported state and adds no line markers. Firefox, Safari, and other Chromium browsers are not currently tested or supported.
-
-## Development and testing
-
-Manifest assets and source imports are relative to this repository. The company
-build script anchors its input and `dist/company` output to this checkout even
-when invoked from another working directory. Moving or renaming the checkout
-does not require editing source paths; reload an unpacked extension in Chrome
-after moving its installation directory. Coverage server URLs remain settings.
-
-Run the test suite with Node.js's built-in test runner:
+在本仓库根目录运行 Node.js 内置测试：
 
 ```bash
 node --test tests/*.test.js
 ```
 
-Tests use neutral fixtures under `https://git.example.com/group/project/...` and require no network access. They cover URL parsing, strict API contracts, the four coverage states and evidence sources, exact path/line matching, idempotent rendering, generation and route cleanup, stale-report behavior, polling, message authorization, and manifest restrictions. The large-diff scheduler tests also cover offscreen deferral, bounded concurrency across generation changes, progressive file rendering, local mutation scans, request reuse, marker batching, and cancellation during navigation/teardown.
+测试使用虚构 GitLab fixtures，无需联网，覆盖路由、协议、四种状态、精确行身份、懒加载、代际切换、授权与异步取消。渲染按视口调度，最多四个文件请求并发；不自动展开折叠文件，且跳过未变化的标记与摘要。
 
-The runtime module boundaries are deliberately small:
+主要模块：`src/background/` 管理请求与标签页授权；`gitlab-url.js` 和 `gitlab-dom-adapter.js` 识别页面；`coverage-renderer.js` 与 `file-annotations.js` 负责展示和有界调度；`src/shared/contracts.js` 验证响应；`src/options/` 负责设置和权限。DOM 维护细节见 [docs/dom-validation.md](docs/dom-validation.md)。
 
-- `src/background/`: settings-backed network requests and tab-scoped file authorization;
-- `src/content/gitlab-url.js`: supported MR URL parsing;
-- `src/content/gitlab-dom-adapter.js`: exact path and new-side line extraction;
-- `src/content/coverage-renderer.js`: extension-owned summary and line UI;
-- `src/content/file-annotations.js`: controller-owned viewport tracking, incremental file scans, bounded detail loading, and annotation batches;
-- `src/shared/contracts.js`: response validation;
-- `src/options/`: settings and permission requests.
+无报告或项目未登记时先检查服务端；授权、DOM 或标记问题提交到 [本仓库 Issues](https://github.com/cx-z/GitLabCoverageExtension/issues)。不要提交私有页面 HTML、截图、业务源码、凭证或运行数据。平台端到端流程见 [Hub 接入指南](https://github.com/cx-z/CodeCoverageHub/blob/main/docs/getting-started.md)。
 
-See [docs/dom-validation.md](docs/dom-validation.md) for sanitized DOM validation findings. Do not add private page HTML, screenshots, source code, credentials, or production runtime data to fixtures or issues.
+## 许可
 
-## License
-
-Licensed under the [Apache License 2.0](LICENSE).
-
-Android reports may include optional JaCoCo/variant metadata. The renderer labels
-strict all-instruction line semantics and partial coverage, while using exactly the
-same four server states and historical-source labels. It does not derive history
-or change row identity, viewport scheduling, stale-response checks or non-strict
-category-only statistics. P3 neutral-browser acceptance and completed production GitLab/MV3 target
-acceptance, including automatic recovery after both layout transitions, are
-recorded in the platform development status.
-
-Android labels arrive through optional `X-Coverage-Engine` and
-`X-Coverage-Variant` response headers. Resolver JSON keeps the legacy exact-key
-reference shape, so older extensions ignore labels while preserving annotation
-and category-only statistics. No DOM or response identity validator is weakened.
+[Apache License 2.0](LICENSE)。
