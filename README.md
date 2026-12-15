@@ -180,6 +180,12 @@ GitLab compatibility is based on DOM structure rather than a claimed GitLab rele
 
 ## Development and testing
 
+Manifest assets and source imports are relative to this repository. The company
+build script anchors its input and `dist/company` output to this checkout even
+when invoked from another working directory. Moving or renaming the checkout
+does not require editing source paths; reload an unpacked extension in Chrome
+after moving its installation directory. Coverage server URLs remain settings.
+
 Run the test suite with Node.js's built-in test runner:
 
 ```bash
