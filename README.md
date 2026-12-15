@@ -2,13 +2,9 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-GitLabCoverageExtension is a Manifest V3 Chrome extension for GitLab Merge Request Coverage in CodeCoverageHub. It displays server-verified Line-level Code Coverage for iOS (LLVM) and Android (JaCoCo) in supported MR diffs.
+GitLabCoverageExtension is the Manifest V3 Chrome presentation component of [CodeCoverageHub](https://github.com/cx-z/CodeCoverageHub). It reads server-verified iOS (LLVM) and Android (JaCoCo) line-level coverage from [CodeCoverageServer](https://github.com/cx-z/CodeCoverageServer) and annotates changed lines in supported GitLab merge request diffs.
 
-It presents Diff Coverage from runtime testing, including real-device and manual QA sessions. SDKs collect execution evidence and CodeCoverageServer performs analysis; the extension validates page and line identity before rendering the results.
-
-**A Chrome extension displaying CodeCoverageHub line coverage in GitLab MRs.**
-
-This project is a presentation component of [CodeCoverageHub](https://github.com/cx-z/CodeCoverageHub/blob/main/README.md). It reads iOS and Android coverage from [CodeCoverageServer](https://github.com/cx-z/CodeCoverageServer/blob/main/README.md) and annotates changed lines on supported GitLab Merge Request diff pages. It uses Manifest V3 with no framework, bundler, remote executable code, or third-party runtime dependency.
+It presents diff coverage from runtime testing, including real-device and manual QA sessions. The SDKs collect execution evidence; the server performs analysis. The extension verifies page/ref/line identity before rendering and neither computes coverage nor writes to GitLab. It uses no framework, bundler, remote executable code or third-party runtime dependency.
 
 ## Relationship to Hub and the server
 
