@@ -1,4 +1,8 @@
-# Repository path ownership
+# GitLabCoverageExtension agent routing
+
+This [CodeCoverageHub](https://github.com/cx-z/CodeCoverageHub) component renders server-verified iOS / LLVM and Android / JaCoCo line coverage in GitLab MR diffs. Collection and analysis belong to the SDKs and server; keep page/ref/line identity checks intact.
+
+## Repository path ownership
 
 - Read `README.md` and `docs/dom-validation.md` before relevant source files.
 - Keep manifest/assets relative to this repository and use extension URLs for browser resources.

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "iOS Coverage for GitLab",
+  "name": "GitLab Coverage for CodeCoverageHub",
   "version": "0.3.0",
-  "description": "Shows read-only iOS changed-line coverage on verified GitLab merge request diffs.",
+  "description": "Shows server-verified iOS and Android line coverage from CodeCoverageHub in GitLab merge request diffs.",
   "minimum_chrome_version": "102",
   "permissions": [
     "storage",
@@ -17,7 +17,7 @@
     "service_worker": "src/background/service-worker.js"
   },
   "action": {
-    "default_title": "打开 iOS Coverage 设置"
+    "default_title": "打开 CodeCoverageHub 覆盖率设置"
   },
   "options_page": "src/options/options.html",
   "content_security_policy": {

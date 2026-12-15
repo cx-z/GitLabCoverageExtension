@@ -2,7 +2,7 @@
 
 Effective date: September 17, 2026
 
-iOS Coverage for GitLab is a local, read-only Chrome extension. It has no analytics, telemetry, advertising, tracking pixels, or third-party data service.
+GitLabCoverageExtension (GitLab Coverage for CodeCoverageHub) is a local, read-only Chrome extension displaying iOS and Android coverage. It has no analytics, telemetry, advertising, tracking pixels, or third-party data service.
 
 ## Data processed
 

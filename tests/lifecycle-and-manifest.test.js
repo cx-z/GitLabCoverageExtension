@@ -177,7 +177,7 @@ test("manifest is MV3 and keeps hosts optional with minimal capabilities", () =>
   assert.deepEqual(manifest.optional_host_permissions, ["https://*/*", "http://*/*"]);
   assert.equal("content_scripts" in manifest, false);
   assert.equal(manifest.background.service_worker, "src/background/service-worker.js");
-  assert.equal(manifest.action.default_title, "打开 iOS Coverage 设置");
+  assert.equal(manifest.action.default_title, "打开 CodeCoverageHub 覆盖率设置");
 });
 
 test("extension sources contain no remote scripts, innerHTML writes, or forbidden permissions", () => {
