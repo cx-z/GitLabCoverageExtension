@@ -38,3 +38,13 @@ deferral without leaving an undrainable dirty set. A regression covers this exac
 ordering; route, page-version, per-row refs and stale-response checks are unchanged.
 
 Schema 2 may label an `uncovered` row with `partially_covered: true`. Its red marker keeps the same CSS state, symbol and filter membership, and the tooltip and accessible label show 「部分覆盖」. Exact diff and row identity checks apply before rendering this label.
+
+## Final archived MR results
+
+The server can source schema-2 rows from a self-contained final MR archive while
+retaining the existing exact response contract and successful-report gate. It
+revalidates the live latest page version and all three refs before returning the
+archive. These rows still require the same active-link and per-row `data-position`
+checks above. A network failure, stale version or unverified row never permits
+cached/archive markers. The independent Cycle archive page has a separate offline
+read boundary; it does not authorize annotation on a GitLab page.
